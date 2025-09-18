@@ -1,396 +1,215 @@
-# Rural Telemedicine Portal
+# 🏥 Medicare Telemedicine Portal - SIHCK
 
-A comprehensive full-stack web application designed to provide telemedicine services to rural areas, featuring role-based authentication, video consultations, health records management, pharmacy inventory, emergency services, and AI-assisted symptom analysis.
+A comprehensive full-stack telemedicine platform designed for rural healthcare accessibility, featuring role-based authentication, real-time consultations, AI-powered symptom analysis, and emergency response systems.
 
-## 🏥 Features
+## 🌟 Project Overview
 
-### Core Functionality
-- **Role-based Authentication**: Admin, Doctor, Patient, and Government Official roles
-- **Video Consultations**: Queue-based consultation system with video call placeholders
-- **Health Records**: Offline-capable medical records with search and filtering
-- **Pharmacy Management**: Real-time inventory tracking with stock alerts
-- **Emergency Services**: Emergency alert system with doctor assignment
-- **Advanced AI Symptom Analysis**: AI-powered analysis providing risk assessment, potential conditions, actionable recommendations, and insights from similar patient cases.
+This Medicare Telemedicine Portal was developed as part of the Smart India Hackathon (SIHCK) to address healthcare challenges in rural areas. The platform connects patients with healthcare professionals through a secure, feature-rich web application.
+
+## 🚀 Key Features
+
+### 🔐 **Multi-Role Authentication System**
+- **Patients**: Register, book consultations, manage health records
+- **Doctors**: Manage consultations, view patient records, handle emergencies
+- **Admins**: System oversight, user management, analytics dashboard
+- **Government Officials**: Population health insights, outbreak monitoring
+
+### 💊 **Core Healthcare Features**
+- **Video Consultations**: Queue-based consultation system
+- **Health Records Management**: Offline-capable medical records with search
+- **AI Symptom Analysis**: Advanced AI-powered symptom checker with risk assessment
+- **Emergency Services**: Real-time emergency alert system with doctor assignment
+- **Pharmacy Management**: Medicine inventory tracking with stock alerts
 - **Government Analytics**: Population health insights and outbreak tracking
 
-### Technical Features
+### 🛠️ **Technical Features**
+- **Real-time Dashboard**: Live statistics and system monitoring
 - **Offline Support**: IndexedDB caching for critical data
 - **Responsive Design**: Mobile-first UI design
-- **Real-time Updates**: Live status updates for queues and emergencies
-- **Data Analytics**: Comprehensive dashboards and reporting
+- **Multilingual Support**: i18n implementation ready
 - **Security**: JWT-based authentication with role-based access control
 
-## 🛠 Tech Stack
+## 📋 Tech Stack
 
 ### Backend
 - **FastAPI**: Modern Python web framework
-- **PostgreSQL**: Primary database
 - **SQLAlchemy**: ORM for database operations
-- **Alembic**: Database migrations
-- **JWT**: Authentication tokens
-- **Passlib**: Password hashing
-- **Scikit-learn**: AI/ML features (placeholder)
+- **PostgreSQL/SQLite**: Database systems
+- **JWT**: Secure authentication tokens
+- **Pydantic**: Data validation and serialization
+- **Uvicorn**: ASGI server
 
 ### Frontend
-- **React**: User interface framework
+- **React 18**: Modern UI framework
 - **React Router**: Client-side routing
-- **Axios**: HTTP client
+- **Axios**: HTTP client for API communication
 - **Dexie**: IndexedDB wrapper for offline support
-- **LocalForage**: Offline storage utilities
+- **i18next**: Internationalization framework
 
-## 📋 Prerequisites
+## 🔧 Installation & Setup
 
-- **Python 3.8+**
-- **Node.js 14+**
-- **PostgreSQL 12+**
-- **Git**
-
-## 🚀 Installation & Setup
+### Prerequisites
+- Python 3.8+
+- Node.js 14+
+- Git
 
 ### 1. Clone the Repository
-
 ```bash
-git clone <repository-url>
-cd rural-telemedicine-portal
+git clone https://github.com/Anaay2306/sihck.git
+cd sihck
 ```
 
 ### 2. Backend Setup
-
-#### Install Python Dependencies
-
 ```bash
 cd backend
 pip install -r requirements.txt
-```
 
-#### Environment Configuration
-
-Create a `.env` file in the backend directory:
-
-```env
-DATABASE_URL=postgresql://username:password@localhost:5432/rural_telemedicine
+# Create environment file
+echo "DATABASE_URL=sqlite:///./rural_telemedicine.db
 SECRET_KEY=your-secret-key-here-make-it-long-and-secure
 ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-```
+ACCESS_TOKEN_EXPIRE_MINUTES=30" > .env
 
-#### Database Setup
-
-1. **Create PostgreSQL Database**:
-```sql
-CREATE DATABASE rural_telemedicine;
-```
-
-2. **Run Database Migrations** (if using Alembic):
-```bash
-alembic upgrade head
-```
-
-3. **Seed Sample Data**:
-```bash
+# Initialize database and seed data
 python seed_data.py
+
+# Start backend server
+python -m uvicorn main:app --reload --port 8000
 ```
-
-#### Start Backend Server
-
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-The backend API will be available at `http://localhost:8000`
 
 ### 3. Frontend Setup
-
-#### Install Node Dependencies
-
 ```bash
 cd frontend
 npm install
-```
 
-#### Environment Configuration
+# Create environment file
+echo "REACT_APP_API_URL=http://localhost:8000" > .env
 
-Create a `.env` file in the frontend directory:
-
-```env
-REACT_APP_API_URL=http://localhost:8000
-```
-
-#### Start Frontend Development Server
-
-```bash
+# Start frontend development server
 npm start
 ```
 
-The frontend will be available at `http://localhost:3000`
+## 👥 Login Credentials
 
-## 👥 Sample Login Credentials
-
-After running the seed script, you can use these credentials:
-
-### Admin
+### Admin Access
 - **Email**: `admin@ruralhealth.gov.in`
 - **Password**: `admin123`
+- **Access Codes**: `RURAL_HEALTH_2024`, `GOV_HEALTH_ADMIN`, `EMERGENCY_OVERRIDE`
 
-### Government Official
-- **Email**: `rajesh.kumar@health.gov.in`
-- **Password**: `gov123`
+### Sample Users
+- **Government**: `rajesh.kumar@health.gov.in` / `gov123`
+- **Doctor**: `dr.amit.verma@example.com` / `doctor123`
+- **Patient**: `priya.sharma@example.com` / `patient123`
 
-### Doctor (Example)
-- **Email**: `priya.sharma@hospital.com`
-- **Password**: `doctor123`
-
-### Patient (Example)
-- **Email**: `ramesh.kumar@email.com`
-- **Password**: `patient123`
-
-*Note: All doctor accounts use password `doctor123` and all patient accounts use `patient123`*
-
-## 📱 User Roles & Permissions
-
-### 👨‍⚕️ Doctor
-- View and manage consultation queue
-- Access patient medical records
-- Update availability status
-- Handle emergency assignments
-- View patient analytics
-
-### 👤 Patient
-- Join consultation queues
-- View personal health records
-- Use AI symptom checker
-- Access pharmacy information
-- Create emergency alerts
-
-### 👨‍💼 Admin
-- Manage all users and data
-- Monitor system analytics
-- Manage pharmacy inventory
-- Oversee emergency responses
-- System configuration
-
-### 🏛️ Government Official
-- View population health analytics
-- Monitor outbreak alerts
-- Access demographic reports
-- Review emergency statistics
-- Generate health reports
-
-## 🗂 Project Structure
+## 🏗️ Project Structure
 
 ```
-rural-telemedicine-portal/
+sihck/
 ├── backend/
-│   ├── routes/
-│   │   ├── auth.py          # Authentication endpoints
-│   │   ├── doctors.py       # Doctor management
-│   │   ├── patients.py      # Patient management
-│   │   ├── pharmacy.py      # Medicine inventory
-│   │   ├── records.py       # Health records
-│   │   ├── queues.py        # Consultation queues
-│   │   ├── emergency.py     # Emergency services
-│   │   ├── ai.py            # Original AI features
-│   │   └── ai_routes.py     # Advanced AI Symptom Checker
-│   ├── database.py         # Database configuration
-│   ├── models.py           # SQLAlchemy models
+│   ├── routes/              # API endpoints
+│   │   ├── auth.py         # Authentication
+│   │   ├── admin_routes.py # Admin dashboard
+│   │   ├── doctors.py      # Doctor management
+│   │   ├── patients.py     # Patient management
+│   │   ├── emergency.py    # Emergency services
+│   │   └── ai_routes.py    # AI symptom analysis
+│   ├── models.py           # Database models
 │   ├── schemas.py          # Pydantic schemas
+│   ├── database.py         # Database configuration
 │   ├── utils.py            # Utility functions
-│   ├── ai_patient_db.py    # AI Patient Database simulation
 │   ├── main.py             # FastAPI application
-│   ├── seed_data.py        # Database seeding
 │   └── requirements.txt    # Python dependencies
 ├── frontend/
-│   ├── public/
 │   ├── src/
 │   │   ├── components/     # Reusable components
 │   │   ├── pages/          # Page components
 │   │   ├── utils/          # Utility functions
-│   │   ├── styles/         # CSS styles
 │   │   └── App.js          # Main application
+│   ├── public/
 │   └── package.json        # Node dependencies
 └── README.md
 ```
 
-## 🔧 API Endpoints
+## 🔗 API Endpoints
 
 ### Authentication
-- `POST /auth/register` - User registration
+- `POST /auth/register` - Basic user registration
+- `POST /auth/register/patient` - Patient registration with medical info
+- `POST /auth/register/doctor` - Doctor registration with credentials
 - `POST /auth/login` - User login
-- `GET /auth/me` - Get current user
+- `POST /auth/admin-login` - Admin login with access codes
 
-### Doctors
-- `GET /doctors` - List doctors
-- `POST /doctors` - Create doctor
-- `PUT /doctors/{id}/availability` - Toggle availability
-- `GET /doctors/analytics/workload` - Doctor analytics
+### Admin Dashboard
+- `GET /admin/dashboard/stats` - Real-time system statistics
+- `GET /admin/dashboard/doctors` - Doctor status information
+- `GET /admin/dashboard/consultations` - Consultation analytics
 
-### Patients
-- `GET /patients` - List patients
-- `POST /patients` - Create patient
-- `GET /patients/analytics/demographics` - Patient analytics
+### Healthcare Services
+- `GET /doctors` - List available doctors
+- `POST /queues/join` - Join consultation queue
+- `POST /emergency/alerts` - Create emergency alert
+- `POST /ai-symptom-checker/analyze` - AI symptom analysis
 
-### Pharmacy
-- `GET /pharmacy` - List medicines
-- `POST /pharmacy` - Add medicine
-- `PUT /pharmacy/{id}/stock` - Update stock
-- `GET /pharmacy/analytics/inventory` - Inventory analytics
+## 🎯 Key Achievements
 
-### Health Records
-- `GET /records` - List records
-- `POST /records` - Create record
-- `GET /records/analytics/trends` - Health trends
+### ✅ **Registration System**
+- Fixed all role-based registration endpoints
+- Comprehensive validation and error handling
+- Support for nested user objects (patient/doctor specific data)
 
-### Consultation Queue
-- `GET /queues` - List queue entries
-- `POST /queues/join` - Join queue
-- `PUT /queues/{id}/status` - Update queue status
+### ✅ **Admin Dashboard**
+- Real-time statistics display
+- Live data fetching every 30 seconds
+- Emergency case monitoring
+- Recent activities feed
 
-### Emergency
-- `GET /emergency/doctors` - Emergency doctors
-- `POST /emergency/alerts` - Create alert
-- `GET /emergency/analytics/response-times` - Emergency analytics
+### ✅ **Database Management**
+- Proper enum handling for user roles and queue status
+- Sample data population scripts
+- Database migration support
 
-### AI Features
-- `POST /ai-symptom-checker/analyze` - Advanced symptom analysis with patient context.
+### ✅ **Testing & Debugging**
+- Comprehensive test scripts for all endpoints
+- Registration debugging tools
+- Frontend test forms for validation
+
+## 🚀 Deployment
+
+### Backend Deployment
+```bash
+# Production server
+gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+```
+
+### Frontend Deployment
+```bash
+# Build for production
+npm run build
+
+# Serve static files
+npx serve -s build -l 3000
+```
 
 ## 🔒 Security Features
 
 - **JWT Authentication**: Secure token-based authentication
 - **Role-based Access Control**: Endpoint protection by user role
-- **Password Hashing**: Bcrypt password encryption
-- **CORS Configuration**: Cross-origin request handling
+- **Password Hashing**: Bcrypt encryption
 - **Input Validation**: Pydantic schema validation
+- **Admin Access Codes**: Additional security layer for admin registration
 
-## 📱 Offline Support
+## 📱 Mobile Support
 
-The application includes comprehensive offline support:
+- Responsive design works on all device sizes
+- Progressive Web App (PWA) ready
+- Offline functionality for critical features
+- Touch-friendly interface
 
-- **Health Records Caching**: Medical records stored locally
-- **Medicine Inventory**: Pharmacy data cached for offline access
-- **Consultation Queue**: Queue status cached locally
-- **Auto-sync**: Automatic synchronization when connection restored
-- **Offline Indicators**: Visual feedback for offline status
+## 🌐 Internationalization
 
-## 🎨 UI/UX Features
-
-- **Responsive Design**: Mobile-first approach
-- **Role-based Navigation**: Dynamic navigation based on user role
-- **Status Indicators**: Visual feedback for system status
-- **Loading States**: Smooth loading experiences
-- **Error Handling**: User-friendly error messages
-- **Accessibility**: ARIA labels and keyboard navigation
-
-## 🚨 Emergency Features
-
-- **Emergency Doctor Tracking**: Real-time doctor availability
-- **Alert Management**: Create and manage emergency alerts
-- **Nearest Doctor Search**: Location-based doctor assignment
-- **Response Time Analytics**: Emergency response monitoring
-- **Government Hospital Integration**: Escalation to higher facilities
-
-## 📊 Analytics & Reporting
-
-### Doctor Analytics
-- Consultation statistics by specialization
-- Workload distribution
-- Availability patterns
-- Emergency response metrics
-
-### Patient Analytics
-- Demographic distribution
-- Village-wise patient counts
-- Age and gender analytics
-- Health trend analysis
-
-### Pharmacy Analytics
-- Inventory levels and alerts
-- Medicine demand patterns
-- Supplier performance
-- Outbreak impact on stock
-
-### Emergency Analytics
-- Response time analysis
-- Alert type distribution
-- Doctor assignment efficiency
-- Geographic incident patterns
-
-## 🔮 Future Enhancements
-
-### Planned Features
-- **Real Video Integration**: WebRTC or third-party video solutions
-- **Advanced AI Models**: Machine learning for symptom analysis
-- **Mobile Applications**: Native iOS and Android apps
-- **SMS Integration**: SMS notifications for rural areas
-- **Multilingual Support**: Local language interfaces
-- **Telemedicine Devices**: Integration with medical devices
-- **Blockchain Records**: Secure health record management
-
-### Technical Improvements
-- **Microservices Architecture**: Service decomposition
-- **Container Deployment**: Docker and Kubernetes
-- **CI/CD Pipeline**: Automated testing and deployment
-- **Performance Monitoring**: Application performance tracking
-- **Advanced Caching**: Redis for improved performance
-- **Real-time Features**: WebSocket for live updates
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-#### Backend Issues
-1. **Database Connection Error**:
-   - Verify PostgreSQL is running
-   - Check DATABASE_URL in .env file
-   - Ensure database exists
-
-2. **Import Errors**:
-   - Verify all dependencies installed: `pip install -r requirements.txt`
-   - Check Python version (3.8+ required)
-
-3. **Authentication Issues**:
-   - Verify SECRET_KEY in .env file
-   - Check token expiration settings
-
-#### Frontend Issues
-1. **API Connection Error**:
-   - Verify backend server is running
-   - Check REACT_APP_API_URL in .env file
-   - Check CORS settings in backend
-
-2. **Build Errors**:
-   - Clear node_modules: `rm -rf node_modules && npm install`
-   - Check Node.js version (14+ required)
-
-3. **Offline Features Not Working**:
-   - Check browser IndexedDB support
-   - Verify Dexie initialization
-   - Check network status detection
-
-### Development Tips
-
-1. **Database Reset**:
-```bash
-# Drop and recreate database
-dropdb rural_telemedicine
-createdb rural_tele telemedicine
-python seed_data.py
-```
-
-2. **Clear Browser Storage**:
-```javascript
-// In browser console
-localStorage.clear();
-sessionStorage.clear();
-// Clear IndexedDB through browser dev tools
-```
-
-3. **API Testing**:
-   - Use FastAPI automatic docs at `http://localhost:8000/docs`
-   - Test endpoints with Postman or curl
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+- i18next integration for multi-language support
+- Language detection and switching
+- Ready for Hindi, English, and regional languages
 
 ## 🤝 Contributing
 
@@ -400,22 +219,29 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 4. Push to branch: `git push origin feature-name`
 5. Submit a pull request
 
-## 📞 Support
+## 📄 License
 
-For support and questions:
-- **Email**: support@ruraltelemedicine.com
-- **Emergency Helpline**: 108
-- **Technical Issues**: Create an issue on GitHub
+This project is licensed under the MIT License - see the LICENSE file for details.
 
 ## 🙏 Acknowledgments
 
+- Smart India Hackathon (SIHCK) organizers
 - Healthcare workers in rural areas
 - Open source community
 - Government health initiatives
-- Technology partners
+
+## 📞 Support
+
+For support and questions:
+- **GitHub Issues**: [Create an issue](https://github.com/Anaay2306/sihck/issues)
+- **Email**: support@ruraltelemedicine.com
+- **Emergency Helpline**: 108
 
 ---
 
 **Built with ❤️ for rural healthcare accessibility**
-#   r u r a l - t e l e m e d i c i n e  
- 
+
+### 🏆 Smart India Hackathon - SIHCK Project
+**Team**: Rural Healthcare Innovation  
+**Category**: Healthcare Technology  
+**Year**: 2025
