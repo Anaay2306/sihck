@@ -10,6 +10,15 @@ from utils import verify_password, get_password_hash, create_access_token, verif
 router = APIRouter(prefix="/auth", tags=["authentication"])
 security = HTTPBearer()
 
+def get_user_role_string(user):
+    """Helper function to get user role as string, handling both enum and string types"""
+    if hasattr(user.role, 'value'):
+        # If role is an enum, get its value
+        return user.role.value
+    else:
+        # If role is already a string, return as is
+        return str(user.role)
+
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security), db: Session = Depends(get_db)):
     print(f"=== AUTH DEBUG ===")
     token = credentials.credentials
@@ -225,7 +234,8 @@ def admin_login(admin_credentials: AdminLogin, db: Session = Depends(get_db)):
         )
     
     # Verify user has admin or gov_official role
-    if user.role not in ["admin", "gov_official"]:
+    user_role = user.role.value if hasattr(user.role, 'value') else str(user.role)
+    if user_role not in ["admin", "gov_official"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User does not have administrative privileges"

@@ -1,42 +1,147 @@
-.interactive-card {
+/* Clean Minimalist Card Styles */
+@import '../styles/design-system.css';
+
+.clean-card {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    transition: all var(--transition-fast);
     position: relative;
-    padding: 1.5rem;
-    border-radius: 12px;
     overflow: hidden;
-    background-color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    text-align: center;
-    height: 100%;
 }
 
-.interactive-card.interactive:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+.clean-card.interactive {
+    cursor: pointer;
 }
 
+.clean-card.interactive:hover {
+    border-color: var(--color-gray-300);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+.clean-card:focus-within {
+    border-color: var(--color-gray-400);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Card Content */
 .card-content {
-    position: relative;
-    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
 }
 
 .card-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #555;
-    margin-bottom: 1rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-gray-600);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .card-value {
-    font-size: 2rem;
-    font-weight: bold;
-    margin-bottom: 0.5rem;
-    text-transform: capitalize;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-gray-900);
+    line-height: var(--line-height-tight);
 }
 
 .card-confidence {
-    font-size: 0.9rem;
-    color: #777;
+    font-size: var(--font-size-xs);
+    color: var(--color-gray-500);
+    font-weight: var(--font-weight-medium);
+}
+
+/* Card Header */
+.card-header {
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-gray-100);
+}
+
+.card-header h3 {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-gray-900);
+    margin-bottom: var(--space-1);
+}
+
+.card-header p {
+    font-size: var(--font-size-sm);
+    color: var(--color-gray-600);
+    margin: 0;
+}
+
+/* Stats Card Variant */
+.stats-card {
+    text-align: center;
+}
+
+.stats-card .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.stats-card .stat-icon {
+    font-size: var(--font-size-2xl);
+    margin-bottom: var(--space-1);
+}
+
+.stats-card .stat-value {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-gray-900);
+    line-height: 1;
+}
+
+.stats-card .stat-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .clean-card {
+        padding: var(--space-4);
+    }
+    
+    .card-header {
+        margin-bottom: var(--space-4);
+        padding-bottom: var(--space-3);
+    }
+    
+    .stats-card .stat-value {
+        font-size: var(--font-size-2xl);
+    }
+}
+
+/* Legacy Support - Keep old class names working */
+.interactive-card {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    transition: all var(--transition-fast);
+    position: relative;
+    overflow: hidden;
+}
+
+.interactive-card.interactive {
+    cursor: pointer;
+}
+
+.interactive-card.interactive:hover {
+    border-color: var(--color-gray-300);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
 }
 
 .card-background {

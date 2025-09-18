@@ -71,7 +71,7 @@ const RegisterPage = () => {
       <div style={{ maxWidth: '500px', margin: '2rem auto' }}>
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Register for Rural Telemedicine</h2>
+            <h2 className="card-title">Register for MediCare</h2>
             <p className="card-subtitle">Create your account to access healthcare services</p>
           </div>
           

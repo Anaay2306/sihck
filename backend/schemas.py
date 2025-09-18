@@ -183,7 +183,10 @@ class EmergencyAlertBase(BaseModel):
     description: str
 
 class EmergencyAlertCreate(EmergencyAlertBase):
-    patient_id: int
+    pass  # patient_id will be derived from authenticated user
+
+class EmergencyAlertCreateWithPatient(EmergencyAlertBase):
+    patient_id: int  # For admin/doctor use
 
 class EmergencyAlertResponse(EmergencyAlertBase):
     id: int
@@ -195,6 +198,10 @@ class EmergencyAlertResponse(EmergencyAlertBase):
     
     class Config:
         from_attributes = True
+
+class EmergencyAlertWithDetails(EmergencyAlertResponse):
+    patient_name: Optional[str] = None
+    doctor_name: Optional[str] = None
 
 # Outbreak Schemas
 class OutbreakAlertBase(BaseModel):

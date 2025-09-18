@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 
 // Initialize IndexedDB for offline storage
-const db = new Dexie('RuralTelemedicineDB');
+const db = new Dexie('MediCareDB');
 
 db.version(1).stores({
   healthRecords: '++id, patientId, doctorId, symptoms, diagnosis, prescriptions, createdAt, synced',
@@ -26,29 +26,40 @@ export const saveHealthRecordOffline = async (record) => {
   try {
     const recordWithSync = {
       ...record,
-      synced: false,
-      createdAt: new Date()
+      syncStatus: 'synced',
+      lastUpdated: new Date().toISOString()
     };
-    await db.healthRecords.add(recordWithSync);
     
-    // Add to sync queue
-    await addToSyncQueue('healthRecord', recordWithSync);
+    // Use put instead of add to handle duplicate keys
+    // put will update existing records or create new ones
+    await db.healthRecords.put(recordWithSync);
     
     return recordWithSync;
   } catch (error) {
     console.error('Failed to save health record offline:', error);
+    // Don't throw error for duplicate keys, just log it
+    if (error.name === 'ConstraintError' && error.message.includes('Key already exists')) {
+      console.warn('Health record already exists in offline storage, skipping:', record.id);
+      return record;
+    }
     throw error;
   }
 };
 
 export const getHealthRecordsOffline = async (patientId) => {
   try {
+    // Validate patientId to prevent IDBKeyRange errors
+    if (!patientId || (typeof patientId !== 'number' && typeof patientId !== 'string')) {
+      console.warn('Invalid patientId for offline health records:', patientId);
+      return [];
+    }
+
     const records = await db.healthRecords
       .where('patientId')
       .equals(patientId)
       .reverse()
       .sortBy('createdAt');
-    return records;
+    return records || [];
   } catch (error) {
     console.error('Failed to get health records offline:', error);
     return [];
@@ -105,12 +116,18 @@ export const saveConsultationOffline = async (consultation) => {
 
 export const getConsultationsOffline = async (patientId) => {
   try {
+    // Validate patientId to prevent IDBKeyRange errors
+    if (!patientId || (typeof patientId !== 'number' && typeof patientId !== 'string')) {
+      console.warn('Invalid patientId for offline consultations:', patientId);
+      return [];
+    }
+
     const consultations = await db.consultations
       .where('patientId')
       .equals(patientId)
       .reverse()
       .sortBy('createdAt');
-    return consultations;
+    return consultations || [];
   } catch (error) {
     console.error('Failed to get consultations offline:', error);
     return [];
@@ -136,6 +153,12 @@ export const saveUserProfileOffline = async (userId, profileData) => {
 
 export const getUserProfileOffline = async (userId) => {
   try {
+    // Validate userId to prevent IDBKeyRange errors
+    if (!userId || (typeof userId !== 'number' && typeof userId !== 'string')) {
+      console.warn('Invalid userId for offline profile:', userId);
+      return null;
+    }
+
     const profile = await db.userProfile.where('userId').equals(userId).first();
     return profile ? profile.data : null;
   } catch (error) {

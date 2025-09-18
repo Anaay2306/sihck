@@ -116,14 +116,18 @@ class EmergencyAlert(Base):
     __tablename__ = "emergency_alerts"
     
     id = Column(Integer, primary_key=True, index=True)
-    patient_id = Column(Integer, ForeignKey("patients.id"))
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
     doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=True)
-    alert_type = Column(String)  # cardiac, trauma, respiratory, etc.
-    location = Column(String)
-    description = Column(Text)
+    alert_type = Column(String, nullable=False)  # cardiac, trauma, respiratory, etc.
+    location = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
     status = Column(String, default="active")  # active, assigned, resolved
     created_at = Column(DateTime, default=datetime.utcnow)
-    resolved_at = Column(DateTime)
+    resolved_at = Column(DateTime, nullable=True)
+    
+    # Relationships
+    patient = relationship("Patient", backref="emergency_alerts")
+    doctor = relationship("Doctor", backref="assigned_emergencies")
     
 class ConsultationQueue(Base):
     __tablename__ = "consultation_queue"

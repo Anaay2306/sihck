@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../App';
-import InteractiveCard from '../components/InteractiveCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import PatientHistoryTab from '../components/PatientHistoryTab';
 import DoctorAvailabilityStatus from '../components/DoctorAvailabilityStatus';
+import LoadingSpinner from '../components/LoadingSpinner';
+import InteractiveCard from '../components/InteractiveCard';
 import axios from 'axios';
 
 const DoctorDashboard = () => {
@@ -13,10 +14,36 @@ const DoctorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('queue');
   const [doctorInfo, setDoctorInfo] = useState(null);
+  const [liveEmergencyAlerts, setLiveEmergencyAlerts] = useState([]);
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+    fetchLiveEmergencyAlerts();
+    
+    // Set up real-time polling for emergency alerts
+    const emergencyInterval = setInterval(fetchLiveEmergencyAlerts, 15000); // Every 15 seconds
+    
+    return () => {
+      clearInterval(emergencyInterval);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fetchLiveEmergencyAlerts = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      };
+      
+      // Get active emergency alerts
+      const response = await axios.get('/emergency/alerts?status=active', config);
+      setLiveEmergencyAlerts(response.data);
+    } catch (error) {
+      console.error('Failed to fetch live emergency alerts:', error);
+    }
+  };
 
   const fetchDashboardData = async () => {
     try {
@@ -185,11 +212,21 @@ const DoctorDashboard = () => {
         )}
       </div>
 
+      {/* Live Emergency Alerts Section */}
+      {liveEmergencyAlerts.length > 0 && (
+        <LiveEmergencyAlertsSection 
+          alerts={liveEmergencyAlerts} 
+          doctorInfo={doctorInfo}
+          onRefresh={fetchLiveEmergencyAlerts}
+        />
+      )}
+
       {/* Tab Navigation */}
       <div className="tab-navigation">
         {[
           { id: 'queue', label: t('doctor.dashboard.patientQueue'), icon: '⏱️' },
           { id: 'active', label: t('doctor.dashboard.activeConsultations'), icon: '🩺' },
+          { id: 'emergency', label: 'Emergency Reports', icon: '🚨' },
           { id: 'history', label: t('doctor.dashboard.patientHistory'), icon: '📋' },
           { id: 'schedule', label: t('doctor.dashboard.schedule'), icon: '📅' }
         ].map(tab => (
@@ -197,6 +234,7 @@ const DoctorDashboard = () => {
             key={tab.id}
             className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab(tab.id)}
+            data-tab={tab.id}
           >
             {tab.icon} {tab.label}
           </button>
@@ -211,6 +249,7 @@ const DoctorDashboard = () => {
         </>
       )}
       {activeTab === 'active' && <ActiveConsultationsTab onFinishConsultation={handleFinishConsultation} />}
+      {activeTab === 'emergency' && <EmergencyReportsTab doctorInfo={doctorInfo} liveAlerts={liveEmergencyAlerts} />}
       {activeTab === 'history' && <PatientHistoryTab data={dashboardData.patients} />}
       {activeTab === 'schedule' && <ScheduleTab data={dashboardData.schedule} />}
     </div>
@@ -381,41 +420,6 @@ const ActiveConsultationsTab = ({ onFinishConsultation }) => {
   );
 };
 
-const PatientHistoryTab = ({ data }) => (
-  <div>
-    <div className="section-title">
-      <h3>Recent Patients</h3>
-    </div>
-
-    <div className="patients-grid">
-      {data.map(patient => (
-        <InteractiveCard key={patient.id} className="patient-history-card">
-          <div className="patient-info">
-            <h4>{patient.name}</h4>
-            <p className="patient-meta">
-              Last visit: {new Date(patient.last_consultation).toLocaleDateString()}
-            </p>
-            <div className="consultation-summary">
-              <p><strong>Last diagnosis:</strong> {patient.last_diagnosis}</p>
-              <p><strong>Prescribed:</strong> {patient.last_prescription}</p>
-            </div>
-          </div>
-          <div className="patient-stats">
-            <div className="stat">
-              <span className="stat-value">{patient.total_consultations}</span>
-              <span className="stat-label">Total Visits</span>
-            </div>
-            <div className="stat">
-              <span className="stat-value">{patient.health_score}</span>
-              <span className="stat-label">Health Score</span>
-            </div>
-          </div>
-        </InteractiveCard>
-      ))}
-    </div>
-  </div>
-);
-
 const ScheduleTab = ({ data }) => (
   <div>
     <div className="section-title">
@@ -474,5 +478,513 @@ const ScheduleTab = ({ data }) => (
     </InteractiveCard>
   </div>
 );
+
+const EmergencyReportsTab = ({ doctorInfo, liveAlerts = [] }) => {
+  const [emergencyReports, setEmergencyReports] = useState([]);
+  const [allEmergencyReports, setAllEmergencyReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeFilter, setActiveFilter] = useState('assigned');
+
+  useEffect(() => {
+    fetchEmergencyReports();
+    // Refresh every 30 seconds for real-time updates
+    const interval = setInterval(fetchEmergencyReports, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchEmergencyReports = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      };
+
+      const [assignedRes, allRes] = await Promise.allSettled([
+        axios.get('/emergency/alerts/doctor-assigned', config),
+        axios.get('/emergency/alerts', config)
+      ]);
+
+      if (assignedRes.status === 'fulfilled') {
+        setEmergencyReports(assignedRes.value.data);
+      }
+      if (allRes.status === 'fulfilled') {
+        setAllEmergencyReports(allRes.value.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch emergency reports:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAssignAlert = async (alertId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      };
+
+      await axios.put(`/emergency/alert/${alertId}/assign/${doctorInfo.id}`, {}, config);
+      fetchEmergencyReports();
+      alert('Emergency alert assigned successfully!');
+    } catch (error) {
+      console.error('Failed to assign emergency alert:', error);
+      alert('Failed to assign emergency alert');
+    }
+  };
+
+  const handleResolveAlert = async (alertId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      };
+
+      await axios.put(`/emergency/alert/${alertId}/resolve`, {}, config);
+      fetchEmergencyReports();
+      alert('Emergency alert resolved successfully!');
+    } catch (error) {
+      console.error('Failed to resolve emergency alert:', error);
+      alert('Failed to resolve emergency alert');
+    }
+  };
+
+  const getDisplayReports = () => {
+    switch (activeFilter) {
+      case 'assigned':
+        return emergencyReports;
+      case 'all':
+        return allEmergencyReports;
+      case 'active':
+        return allEmergencyReports.filter(report => report.status === 'active');
+      case 'resolved':
+        return allEmergencyReports.filter(report => report.status === 'resolved');
+      default:
+        return emergencyReports;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-container">
+        <div className="spinner"></div>
+        <p>Loading emergency reports...</p>
+      </div>
+    );
+  }
+
+  const displayReports = getDisplayReports();
+
+  return (
+    <div>
+      <div className="section-title">
+        <h3>🚨 Emergency Reports</h3>
+        <p>Manage and respond to emergency alerts</p>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="filter-tabs" style={{ marginBottom: '1rem' }}>
+        {[
+          { id: 'assigned', label: `Assigned to Me (${emergencyReports.length})`, icon: '👨‍⚕️' },
+          { id: 'active', label: `Active Alerts (${allEmergencyReports.filter(r => r.status === 'active').length})`, icon: '🚨' },
+          { id: 'all', label: `All Reports (${allEmergencyReports.length})`, icon: '📋' },
+          { id: 'resolved', label: `Resolved (${allEmergencyReports.filter(r => r.status === 'resolved').length})`, icon: '✅' }
+        ].map(filter => (
+          <button
+            key={filter.id}
+            className={`btn ${activeFilter === filter.id ? 'btn-primary' : 'btn-outline'} btn-sm`}
+            onClick={() => setActiveFilter(filter.id)}
+          >
+            {filter.icon} {filter.label}
+          </button>
+        ))}
+      </div>
+
+      {displayReports.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-illustration">🏥</div>
+          <h3>No Emergency Reports</h3>
+          <p>
+            {activeFilter === 'assigned' 
+              ? 'No emergency alerts assigned to you at the moment.' 
+              : `No ${activeFilter} emergency reports found.`}
+          </p>
+        </div>
+      ) : (
+        <div className="emergency-reports-list">
+          {displayReports.map(report => (
+            <InteractiveCard key={report.id} className="emergency-report-card">
+              <div className="emergency-report-header">
+                <div className="emergency-type">
+                  <span className="emergency-icon">
+                    {report.alert_type === 'cardiac' ? '❤️' :
+                     report.alert_type === 'respiratory' ? '🫁' :
+                     report.alert_type === 'trauma' ? '🩹' :
+                     report.alert_type === 'stroke' ? '🧠' :
+                     report.alert_type === 'poisoning' ? '☠️' :
+                     report.alert_type === 'allergic' ? '🤧' : '🚨'}
+                  </span>
+                  <div>
+                    <h4>{report.alert_type.toUpperCase()} Emergency</h4>
+                    <p className="report-time">
+                      {new Date(report.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <span className={`status-badge ${
+                  report.status === 'active' ? 'status-emergency' :
+                  report.status === 'assigned' ? 'status-busy' : 'status-success'
+                }`}>
+                  {report.status.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="emergency-report-content">
+                <div className="report-details">
+                  <p><strong>Location:</strong> {report.location}</p>
+                  <p><strong>Description:</strong> {report.description}</p>
+                  <p><strong>Patient ID:</strong> {report.patient_id}</p>
+                  {report.resolved_at && (
+                    <p><strong>Resolved:</strong> {new Date(report.resolved_at).toLocaleString()}</p>
+                  )}
+                </div>
+
+                <div className="report-actions">
+                  {report.status === 'active' && !report.doctor_id && (
+                    <button
+                      className="btn btn-danger"
+                      onClick={() => handleAssignAlert(report.id)}
+                    >
+                      🏥 Assign to Me
+                    </button>
+                  )}
+                  {report.status === 'assigned' && report.doctor_id === doctorInfo?.id && (
+                    <button
+                      className="btn btn-success"
+                      onClick={() => handleResolveAlert(report.id)}
+                    >
+                      ✅ Mark Resolved
+                    </button>
+                  )}
+                  <button className="btn btn-outline btn-sm">
+                    👤 View Patient Details
+                  </button>
+                </div>
+              </div>
+            </InteractiveCard>
+          ))}
+        </div>
+      )}
+
+      {/* Emergency Statistics */}
+      <InteractiveCard title="Emergency Statistics" className="stats-card" style={{ marginTop: '2rem' }}>
+        <div className="stats-grid">
+          <div className="stat-item">
+            <span className="stat-number">{emergencyReports.length}</span>
+            <span className="stat-description">Assigned to You</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-number">{allEmergencyReports.filter(r => r.status === 'active').length}</span>
+            <span className="stat-description">Active Alerts</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-number">{allEmergencyReports.filter(r => r.status === 'resolved').length}</span>
+            <span className="stat-description">Resolved Today</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-number">
+              {allEmergencyReports.length > 0 
+                ? Math.round((allEmergencyReports.filter(r => r.status === 'resolved').length / allEmergencyReports.length) * 100)
+                : 0}%
+            </span>
+            <span className="stat-description">Resolution Rate</span>
+          </div>
+        </div>
+      </InteractiveCard>
+    </div>
+  );
+};
+
+const LiveEmergencyAlertsSection = ({ alerts, doctorInfo, onRefresh }) => {
+  const [assigningAlerts, setAssigningAlerts] = useState(new Set());
+
+  const handleQuickAssign = async (alertId) => {
+    // Prevent multiple clicks
+    if (assigningAlerts.has(alertId)) {
+      return;
+    }
+
+    setAssigningAlerts(prev => new Set([...prev, alertId]));
+
+    try {
+      const token = localStorage.getItem('token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      };
+
+      // Use the new simplified endpoint
+      const response = await axios.put(`/emergency/alert/${alertId}/assign-to-me`, {}, config);
+      
+      // Show success message with details
+      const assignmentData = response.data;
+      const successMessage = `✅ Emergency Alert Assigned Successfully!\n\nAlert ID: ${assignmentData.alert_id}\nPatient: ${assignmentData.patient_name || 'Unknown'}\nType: ${assignmentData.alert_type?.toUpperCase()}\nLocation: ${assignmentData.location}\n\nYou are now responsible for this emergency.`;
+      
+      alert(successMessage);
+      
+      // Refresh the alerts immediately
+      onRefresh();
+      
+    } catch (error) {
+      console.error('Failed to assign emergency alert:', error);
+      
+      // Show specific error message
+      let errorMessage = 'Failed to assign emergency alert. Please try again.';
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        
+        if (detail.includes('already assigned')) {
+          errorMessage = `⚠️ Assignment Failed\n\n${detail}\n\nThe alert list will be refreshed.`;
+          // Refresh to show current state
+          onRefresh();
+        } else if (detail.includes('not available')) {
+          errorMessage = `⚠️ Assignment Failed\n\n${detail}\n\nPlease update your availability status in the dashboard.`;
+        } else if (detail.includes('Doctor profile not found')) {
+          errorMessage = '⚠️ Assignment Failed\n\nYour doctor profile is not found. Please contact support.';
+        } else {
+          errorMessage = `⚠️ Assignment Failed\n\n${detail}`;
+        }
+      } else if (error.response?.status === 403) {
+        errorMessage = '⚠️ Access Denied\n\nYou are not authorized to assign emergency alerts. Please ensure you are logged in as a doctor.';
+      } else if (error.response?.status === 404) {
+        errorMessage = '⚠️ Alert Not Found\n\nThe emergency alert may have been resolved or assigned to another doctor.';
+        // Refresh to show current state
+        onRefresh();
+      } else if (error.response?.status >= 500) {
+        errorMessage = '⚠️ Server Error\n\nA server error occurred. Please try again in a moment.';
+      }
+      
+      alert(errorMessage);
+    } finally {
+      setAssigningAlerts(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(alertId);
+        return newSet;
+      });
+    }
+  };
+
+  const getEmergencyIcon = (alertType) => {
+    switch (alertType) {
+      case 'cardiac': return '❤️';
+      case 'respiratory': return '🫁';
+      case 'trauma': return '🩹';
+      case 'stroke': return '🧠';
+      case 'poisoning': return '☠️';
+      case 'allergic': return '🤧';
+      default: return '🚨';
+    }
+  };
+
+  const getTimeAgo = (createdAt) => {
+    const now = new Date();
+    const created = new Date(createdAt);
+    const diffMinutes = Math.floor((now - created) / 60000);
+    
+    if (diffMinutes < 1) return 'Just now';
+    if (diffMinutes < 60) return `${diffMinutes}m ago`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return `${Math.floor(diffHours / 24)}d ago`;
+  };
+
+  return (
+    <>
+      <style>
+        {`
+          @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+          }
+          
+          .emergency-alert-new {
+            animation: slideInFromTop 0.5s ease-out;
+          }
+          
+          @keyframes slideInFromTop {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+          }
+          
+          .live-emergency-section {
+            position: relative;
+          }
+          
+          .live-emergency-section::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ffc107, #ff6b6b, #ffc107);
+            border-radius: 14px;
+            z-index: -1;
+            animation: borderGlow 3s ease-in-out infinite;
+          }
+          
+          @keyframes borderGlow {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+          }
+        `}
+      </style>
+      <div className="live-emergency-section" style={{ 
+        marginBottom: '2rem',
+        padding: '1rem',
+        backgroundColor: '#fff3cd',
+        border: '2px solid #ffc107',
+        borderRadius: '12px',
+        boxShadow: '0 4px 12px rgba(255, 193, 7, 0.2)',
+        position: 'relative'
+      }}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between',
+        marginBottom: '1rem'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ fontSize: '1.5rem', animation: 'pulse 2s infinite' }}>🚨</span>
+          <h3 style={{ margin: 0, color: '#856404' }}>
+            LIVE EMERGENCY ALERTS ({alerts.length})
+          </h3>
+        </div>
+        <div style={{ fontSize: '0.9rem', color: '#856404' }}>
+          Updates every 15 seconds
+        </div>
+      </div>
+
+      <div className="emergency-alerts-grid" style={{ 
+        display: 'grid', 
+        gap: '1rem',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))'
+      }}>
+        {alerts.slice(0, 4).map(alert => (
+          <div key={alert.id} style={{
+            padding: '1rem',
+            backgroundColor: '#fff',
+            border: '1px solid #ffc107',
+            borderRadius: '8px',
+            position: 'relative'
+          }}>
+            {/* Priority Badge */}
+            <div style={{
+              position: 'absolute',
+              top: '0.5rem',
+              right: '0.5rem',
+              backgroundColor: '#dc3545',
+              color: 'white',
+              padding: '0.25rem 0.5rem',
+              borderRadius: '12px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold'
+            }}>
+              URGENT
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '1.2rem' }}>
+                {getEmergencyIcon(alert.alert_type)}
+              </span>
+              <div>
+                <h4 style={{ margin: 0, fontSize: '1rem' }}>
+                  {alert.alert_type.toUpperCase()} Emergency
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#666' }}>
+                  {getTimeAgo(alert.created_at)}
+                </p>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '0.75rem' }}>
+              <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem' }}>
+                <strong>Patient:</strong> {alert.patient_name || `ID: ${alert.patient_id}`}
+              </p>
+              <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem' }}>
+                <strong>Location:</strong> {alert.location}
+              </p>
+              <p style={{ margin: 0, fontSize: '0.9rem' }}>
+                <strong>Description:</strong> {alert.description.length > 50 
+                  ? `${alert.description.substring(0, 50)}...` 
+                  : alert.description}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              {!alert.doctor_id && (
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={() => handleQuickAssign(alert.id)}
+                  disabled={assigningAlerts.has(alert.id)}
+                  style={{ 
+                    flex: 1, 
+                    fontSize: '0.8rem',
+                    opacity: assigningAlerts.has(alert.id) ? 0.6 : 1,
+                    cursor: assigningAlerts.has(alert.id) ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  {assigningAlerts.has(alert.id) ? '⏳ Assigning...' : '🏥 Assign to Me'}
+                </button>
+              )}
+              <button 
+                className="btn btn-outline btn-sm"
+                style={{ fontSize: '0.8rem' }}
+                onClick={() => {
+                  // Switch to emergency tab and scroll to this alert
+                  document.querySelector('[data-tab="emergency"]')?.click();
+                }}
+              >
+                View Details
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {alerts.length > 4 && (
+        <div style={{ 
+          textAlign: 'center', 
+          marginTop: '1rem',
+          padding: '0.5rem',
+          backgroundColor: 'rgba(255, 255, 255, 0.7)',
+          borderRadius: '8px'
+        }}>
+          <p style={{ margin: 0, color: '#856404' }}>
+            +{alerts.length - 4} more emergency alerts. 
+            <button 
+              className="btn btn-link"
+              style={{ color: '#856404', textDecoration: 'underline' }}
+              onClick={() => {
+                document.querySelector('[data-tab="emergency"]')?.click();
+              }}
+            >
+              View all in Emergency Reports tab
+            </button>
+          </p>
+        </div>
+      )}
+      </div>
+    </>
+  );
+};
 
 export default DoctorDashboard;

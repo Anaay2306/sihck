@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import axios from 'axios';
 import './i18n'; // Initialize i18n
+import './styles/minimalist-global.css'; // Import minimalist styles
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -210,7 +211,7 @@ function App() {
 
 // Login Component
 const LoginPage = () => {
-  const { login } = React.useContext(AuthContext);
+  const { login } = useContext(AuthContext);
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -232,7 +233,7 @@ const LoginPage = () => {
       <div style={{ maxWidth: '400px', margin: '2rem auto' }}>
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Rural Telemedicine Portal</h2>
+            <h2 className="card-title">MediCare</h2>
             <p className="card-subtitle">Sign in to access healthcare services</p>
           </div>
           

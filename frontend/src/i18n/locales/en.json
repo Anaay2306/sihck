@@ -74,7 +74,7 @@
     "abdominalPain": "Abdominal Pain"
   },
   "navbar": {
-    "brand": "Rural Health Portal",
+    "brand": "MediCare",
     "home": "Home",
     "consultation": "Consultation",
     "queue": "Queue",
@@ -112,7 +112,7 @@
     "gov_official": "Government Official"
   },
   "home": {
-    "title": "Welcome to Rural Health Portal",
+    "title": "Welcome to MediCare",
     "subtitle": "Connecting rural communities with quality healthcare",
     "description": "Access medical consultations, emergency services, and health records from anywhere.",
     "getStarted": "Get Started",

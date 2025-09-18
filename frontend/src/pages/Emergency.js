@@ -308,18 +308,59 @@ const CreateEmergencyAlert = ({ onClose, onSubmit }) => {
     setSubmitting(true);
 
     try {
-      const patientId = parseInt(localStorage.getItem('patientId'));
-      await axios.post('/emergency/alert', {
-        ...formData,
-        patient_id: patientId
+      const token = localStorage.getItem('token');
+      const response = await axios.post('/emergency/alert', formData, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       });
       
       onSubmit();
       onClose();
-      alert('Emergency alert created successfully. Help is on the way!');
+      
+      // Show success message with alert details
+      const alertInfo = response.data;
+      const successMessage = `Emergency alert created successfully!\n\nAlert ID: ${alertInfo.id}\nType: ${alertInfo.alert_type.toUpperCase()}\nStatus: ${alertInfo.status.toUpperCase()}\n\n${alertInfo.status === 'assigned' ? 'A doctor has been assigned to your case.' : 'Your alert is active and waiting for assignment.'}\n\nHelp is on the way!`;
+      
+      alert(successMessage);
     } catch (error) {
       console.error('Failed to create emergency alert:', error);
-      alert('Failed to create emergency alert. Please call the emergency hotline.');
+      
+      // Show specific error message based on error type
+      let errorMessage = 'Failed to create emergency alert. Please call the emergency hotline (108).';
+      let errorTitle = 'Emergency Alert Failed';
+      
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        
+        if (detail.includes('Patient profile not found')) {
+          errorTitle = 'Profile Incomplete';
+          errorMessage = 'Your patient profile is not complete. Please complete your profile in the settings before creating emergency alerts.\n\nFor immediate emergencies, call 108.';
+        } else if (detail.includes('Only patients can create emergency alerts')) {
+          errorTitle = 'Authorization Error';
+          errorMessage = `Authentication issue: ${detail}\n\nPlease log out and log back in as a patient. If the problem persists, contact support.\n\nFor immediate emergencies, call 108.`;
+        } else if (detail.includes('required')) {
+          errorTitle = 'Missing Information';
+          errorMessage = `Please fill in all required fields: ${detail}`;
+        } else {
+          errorMessage = `Error: ${detail}`;
+        }
+      } else if (error.response?.status === 401) {
+        errorTitle = 'Authentication Required';
+        errorMessage = 'Your session has expired. Please log in again.\n\nFor immediate emergencies, call 108.';
+      } else if (error.response?.status === 403) {
+        errorTitle = 'Access Denied';
+        errorMessage = 'You are not authorized to create emergency alerts. Please ensure you are logged in as a patient.\n\nFor immediate emergencies, call 108.';
+      } else if (error.response?.status === 404) {
+        errorTitle = 'Profile Not Found';
+        errorMessage = 'Patient profile not found. Please complete your profile first.\n\nFor immediate emergencies, call 108.';
+      } else if (error.response?.status >= 500) {
+        errorTitle = 'Server Error';
+        errorMessage = 'Server error occurred. Please try again in a few moments.\n\nFor immediate emergencies, call 108.';
+      }
+      
+      alert(`${errorTitle}\n\n${errorMessage}`);
     } finally {
       setSubmitting(false);
     }

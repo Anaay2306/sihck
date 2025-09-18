@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from database import create_tables, get_db
-from routes import auth, doctors, patients, emergency, queues, pharmacy, ai_routes, admin_routes, consultation_queue
+from routes import auth, doctors, patients, emergency, queues, pharmacy, ai_routes, admin_routes, consultation_queue, records
 
 app = FastAPI(
     title="Rural Telemedicine Portal API",
@@ -23,6 +23,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(doctors.router)
 app.include_router(patients.router)
+app.include_router(records.router)
 app.include_router(pharmacy.router)
 app.include_router(queues.router)
 app.include_router(consultation_queue.router)

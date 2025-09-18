@@ -190,7 +190,7 @@ const LoginPage = () => {
       <div style={{ maxWidth: '400px', margin: '2rem auto' }}>
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Rural Telemedicine Portal</h2>
+            <h2 className="card-title">MediCare</h2>
             <p className="card-subtitle">Sign in to access healthcare services</p>
           </div>
           
@@ -265,7 +265,7 @@ const RegisterPage = () => {
         <div className="card">
           <div className="card-header">
             <h2 className="card-title">Create Account</h2>
-            <p className="card-subtitle">Join the Rural Telemedicine Portal</p>
+            <p className="card-subtitle">Join MediCare</p>
           </div>
           
           {error && <div className="alert alert-danger">{error}</div>}
