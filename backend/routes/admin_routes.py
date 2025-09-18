@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, and_
 from datetime import datetime, timedelta
 from database import get_db
-from models import User, Doctor, Patient, Queue, Record
+from models import User, Doctor, Patient, Queue, Record, EmergencyAlert, QueueStatus, UserRole
 from routes.auth import get_current_user
 from typing import Dict, Any
 
@@ -13,7 +13,7 @@ security = HTTPBearer()
 
 def get_admin_user(current_user: User = Depends(get_current_user)):
     """Ensure the current user has admin or gov_official privileges"""
-    if current_user.role not in ["admin", "gov_official"]:
+    if current_user.role not in [UserRole.admin, UserRole.gov_official]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges required"
@@ -28,7 +28,7 @@ def get_dashboard_stats(
     """Get real-time dashboard statistics"""
     
     # Get total patients
-    total_patients = db.query(User).filter(User.role == "patient").count()
+    total_patients = db.query(User).filter(User.role == UserRole.patient).count()
     
     # Get active doctors (those who have been active in last 24 hours or have consultations today)
     today = datetime.now().date()
@@ -36,7 +36,7 @@ def get_dashboard_stats(
     
     active_doctors_query = db.query(Doctor).join(User).filter(
         and_(
-            User.role == "doctor",
+            User.role == UserRole.doctor,
             User.is_active == True
         )
     )
@@ -44,19 +44,25 @@ def get_dashboard_stats(
     
     # Get active consultations (in progress)
     active_consultations = db.query(Queue).filter(
-        Queue.status == "in_progress"
+        Queue.status == QueueStatus.IN_PROGRESS
     ).count()
     
-    # Get emergency cases (high priority queue items or recent emergency consultations)
-    emergency_cases = db.query(Queue).filter(
+    # Get emergency cases (active emergency alerts + high priority queue items)
+    emergency_alerts = db.query(EmergencyAlert).filter(
+        EmergencyAlert.status == "active"
+    ).count()
+    
+    high_priority_queue = db.query(Queue).filter(
         and_(
-            Queue.status.in_(["waiting", "in_progress"]),
-            Queue.priority == 4
+            Queue.status.in_([QueueStatus.WAITING, QueueStatus.IN_PROGRESS]),
+            Queue.priority >= 3  # High priority (3) and Emergency (4)
         )
     ).count()
     
+    emergency_cases = emergency_alerts + high_priority_queue
+    
     # Get queue statistics
-    waiting_queue = db.query(Queue).filter(Queue.status == "waiting").count()
+    waiting_queue = db.query(Queue).filter(Queue.status == QueueStatus.WAITING).count()
     
     # Get recent activity data
     recent_activities = []
@@ -64,7 +70,7 @@ def get_dashboard_stats(
     # Recent doctor registrations
     recent_doctors = db.query(User).filter(
         and_(
-            User.role == "doctor",
+            User.role == UserRole.doctor,
             User.created_at >= yesterday
         )
     ).limit(3).all()
@@ -80,10 +86,23 @@ def get_dashboard_stats(
     # Recent high priority cases
     high_priority_cases = db.query(Queue).filter(
         and_(
-            Queue.priority == "high",
+            Queue.priority >= 3,  # High priority or emergency
             Queue.created_at >= yesterday
         )
     ).limit(2).all()
+    
+    # Recent emergency alerts
+    recent_emergencies = db.query(EmergencyAlert).filter(
+        EmergencyAlert.created_at >= yesterday
+    ).limit(2).all()
+    
+    for emergency in recent_emergencies:
+        recent_activities.append({
+            "type": "emergency_alert",
+            "message": f"Emergency alert: {emergency.alert_type} - {emergency.location}",
+            "timestamp": emergency.created_at,
+            "priority": "danger"
+        })
     
     for case in high_priority_cases:
         recent_activities.append({
